@@ -41,6 +41,22 @@ def link_for(info: UpdateInfo, lang: str) -> str:
     return info.url
 
 
+FEEDBACK_LANGS_EN = ("en", "ja", "zh-cn")  # no Japanese or Chinese tools page: those go to the English one
+
+
+def feedback_url(slug: str, version: str | None, lang: str | None) -> str:
+    """The tools page's 'send feedback' box. The button only opens this in the browser;
+    nothing is sent from the program. Built from constants alone, never from settings
+    or a server answer. `utm_source=app` marks it as coming from the Windows program,
+    `v` lets the page show which version it is about, `#feedback` scrolls to the box."""
+    prefix = "en/" if str(lang or "").strip().lower() in FEEDBACK_LANGS_EN else ""
+    query = "utm_source=app&utm_medium=feedback"
+    version = str(version or "").strip()
+    if version:
+        query += "&v=" + urllib.parse.quote(version, safe="")
+    return f"{SITE}{prefix}tools/{slug}?{query}#feedback"
+
+
 def today() -> str:
     return datetime.date.today().isoformat()
 

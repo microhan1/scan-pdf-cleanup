@@ -10,6 +10,9 @@ Patching the module attribute is not enough. `fetch(*, opener=urllib.request.url
 and `check_async(*, fetcher=fetch)` bind their defaults when the module is imported,
 so the defaults themselves are replaced here, along with `urllib.request.urlopen`.
 
+`webbrowser.open` is replaced too: a test that presses "Send feedback" or "Update"
+without its own fake would otherwise open the page in a real browser.
+
 Tests that need an answer pass their own `fetcher=` or `opener=` and are unaffected.
 Anything that still tries to go out is recorded and fails that test, so a new test
 cannot quietly start calling the site again.
@@ -20,6 +23,7 @@ import os
 import sys
 import urllib.error
 import urllib.request
+import webbrowser
 
 import pytest
 
@@ -53,9 +57,15 @@ def block_live_site(monkeypatch):
         rec.calls.append(f"fetch({slug}, {version}) with no fetcher given")
         return None  # as being offline does: nothing is shown, the day is not used up
 
+    def browser(url, *args, **kwargs):  # "Send feedback" and "Update" must not open a real browser
+        rec.calls.append(f"webbrowser.open({url})")
+        return False
+
     monkeypatch.setattr(urllib.request, "urlopen", opener)
     monkeypatch.setitem(uc.fetch.__kwdefaults__, "opener", opener)
     monkeypatch.setitem(uc.check_async.__kwdefaults__, "fetcher", fetcher)
+    for name in ("open", "open_new", "open_new_tab"):
+        monkeypatch.setattr(webbrowser, name, browser)
 
     yield rec
 

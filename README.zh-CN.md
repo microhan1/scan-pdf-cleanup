@@ -43,6 +43,10 @@ python main.py input.pdf --contrast mid --mode gray --dpi 200 --deskew
 
 有新版本时，会在窗口下方显示一行提示。点击**更新**会打开书签工具页面，程序不会自行下载或替换。
 
+## 反馈
+
+问题或建议可以通过程序窗口上方的「发送反馈」或 https://chaekgalpi.co.kr/en/tools/scanpdfcleanup#feedback 提交，无需登录。[GitHub Issues](https://github.com/microhan1/scan-pdf-cleanup/issues) 也照常受理。
+
 ## 系列
 
 - 书签工具：[裁边 (TrimPDF)](https://github.com/microhan1/TrimPDF) · [分页 (spread-split)](https://github.com/microhan1/spread-split) · [目录书签 (pdf-toc-add)](https://github.com/microhan1/pdf-toc-add)

@@ -43,6 +43,10 @@ python main.py input.pdf --contrast mid --mode gray --dpi 200 --deskew
 
 新しいバージョンがあるときは、ウィンドウの下に一行で知らせます。**更新**を押すとしおりツールのページが開きます。プログラムが自分でダウンロードしたり置き換えたりすることはありません。
 
+## お問い合わせ
+
+不具合やご要望は、プログラム画面上部の「ご意見を送る」または https://chaekgalpi.co.kr/en/tools/scanpdfcleanup#feedback から、ログインなしで送れます。[GitHub Issues](https://github.com/microhan1/scan-pdf-cleanup/issues) も引き続き受け付けています。
+
 ## シリーズ
 
 - しおりツール: [余白カット (TrimPDF)](https://github.com/microhan1/TrimPDF) · [見開き分割 (spread-split)](https://github.com/microhan1/spread-split) · [目次しおり (pdf-toc-add)](https://github.com/microhan1/pdf-toc-add)

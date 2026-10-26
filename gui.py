@@ -30,6 +30,7 @@ except Exception:  # pragma: no cover - optional dependency
 PREVIEW_W, PREVIEW_H = 330, 440
 NOTICE_BG = "#fff7e6"  # the one-line "new version" strip
 NOTICE_BORDER = "#e0b050"
+LINK_FG = "#1a5fb4"  # the "send feedback" link
 
 
 def _saved_options(settings: dict) -> Options:
@@ -110,16 +111,23 @@ class App:
         head.grid(row=0, column=0, sticky="ew")
         head.columnconfigure(0, weight=1)
         self._reg(ttk.Label(head, font=("", 15, "bold")), "app_title").grid(row=0, column=0, sticky="w")
+        # a small link, not a form: it opens the tools page's feedback box in the browser
+        self.lnk_feedback = self._reg(
+            ttk.Label(head, foreground=LINK_FG, cursor="hand2", font=("", 9, "underline"), takefocus=True),
+            "btn_feedback")
+        self.lnk_feedback.grid(row=0, column=1, padx=(0, 16))
+        for seq in ("<Button-1>", "<Return>", "<space>"):
+            self.lnk_feedback.bind(seq, lambda e: self._open_feedback())
         self.chk_update = self._reg(
             ttk.Checkbutton(head, variable=self.var_update_check, command=self._on_update_toggle),
             "opt_update_check")
-        self.chk_update.grid(row=0, column=1, padx=(0, 16))
-        self._reg(ttk.Label(head), "lbl_language").grid(row=0, column=2, padx=(0, 6))
+        self.chk_update.grid(row=0, column=2, padx=(0, 16))
+        self._reg(ttk.Label(head), "lbl_language").grid(row=0, column=3, padx=(0, 6))
         self.cmb_lang = ttk.Combobox(
             head, state="readonly", width=10, textvariable=self.var_lang,
             values=[i18n.LANG_NAMES[c] for c in i18n.LANGS],
         )
-        self.cmb_lang.grid(row=0, column=3)
+        self.cmb_lang.grid(row=0, column=4)
         self.cmb_lang.bind("<<ComboboxSelected>>", self._on_lang)
 
         # ---- files
@@ -337,6 +345,21 @@ class App:
         prefs_mod.save(self.prefs)
         if not self.prefs.update_check:
             self._hide_update_notice()
+
+    # ------------------------------------------------------------ feedback
+    def _open_feedback(self) -> None:
+        """Open the tools page's feedback box in the browser; nothing is sent from here.
+        The language is read on each press, so switching it changes the next page.
+        When no browser opens, the address is shown where it can be copied."""
+        url = update_check.feedback_url(UPDATE_SLUG, APP_VERSION, i18n.current_lang())
+        try:
+            opened = webbrowser.open(url)
+        except Exception:  # webbrowser.Error, OSError, ...: the program carries on
+            opened = False
+        if opened:
+            return
+        self.log("log_feedback_url", url=url)  # the log can be selected and copied
+        messagebox.showwarning(t("btn_feedback"), t("msg_feedback_failed", url=url), parent=self.root)
 
     def _on_lang(self, _event=None) -> None:
         index = self.cmb_lang.current()

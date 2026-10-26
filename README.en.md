@@ -43,6 +43,10 @@ On start the tool sends only its name and version to the Chaekgalpi server (chae
 
 When there is one, a single line appears at the bottom of the window. **Update** opens the Chaekgalpi Tools page; the program never downloads or replaces anything by itself.
 
+## Feedback
+
+Tell us what's broken or missing with **Send feedback** at the top of the program window, or at https://chaekgalpi.co.kr/en/tools/scanpdfcleanup#feedback — no sign-in needed. [GitHub Issues](https://github.com/microhan1/scan-pdf-cleanup/issues) are still welcome.
+
 ## Series
 
 - Chaekgalpi Tools: [Margin Crop (TrimPDF)](https://github.com/microhan1/TrimPDF) · [Two-page Split (spread-split)](https://github.com/microhan1/spread-split) · [TOC Bookmarks (pdf-toc-add)](https://github.com/microhan1/pdf-toc-add)

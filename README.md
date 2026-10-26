@@ -45,6 +45,10 @@ python main.py input.pdf --contrast mid --mode gray --dpi 200 --deskew
 
 새 버전이 있으면 창 아래에 한 줄로 알려 드립니다. [업데이트]를 누르면 책갈피 툴 페이지가 열립니다. 프로그램이 스스로 내려받거나 교체하지는 않습니다.
 
+## 문의
+
+안 되는 것·불편한 것·바라는 기능은 프로그램 창 위쪽의 「의견 보내기」 또는 https://chaekgalpi.co.kr/tools/scanpdfcleanup#feedback 에서 로그인 없이 보낼 수 있습니다. [GitHub Issues](https://github.com/microhan1/scan-pdf-cleanup/issues)도 그대로 받습니다.
+
 ## 시리즈
 
 스캔본 한 파일을 세 도구에 차례로 통과시키면 이북리더기에서 또렷하게 읽힙니다. 이 저장소는 가운데 「보정」입니다.
