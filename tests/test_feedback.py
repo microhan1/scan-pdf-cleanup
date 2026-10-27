@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -59,9 +60,49 @@ def test_each_language_gets_its_exact_address(lang, expected):
     assert uc.feedback_url(UPDATE_SLUG, APP_VERSION, lang) == expected
 
 
-@pytest.mark.parametrize("lang", [None, "", "fr", "de", "zh-TW", "zh", "english", "  ", 5])
-def test_an_unknown_language_gets_the_korean_address(lang):
+@pytest.mark.parametrize("lang", ["ko", "ko-KR", "ko_KR", "KO", "ko-kr", " ko ", "KO-KR"])
+def test_only_a_korean_code_gets_the_korean_address(lang):
     assert uc.feedback_url(UPDATE_SLUG, APP_VERSION, lang) == KO
+
+
+@pytest.mark.parametrize("lang", ["en", "ja", "zh", "zh-CN", "zh_CN", "zh-TW", "zh-Hant", "fr", "de", "es", "EN",
+                                  "JA", "english", "x", "5", 5])
+def test_every_other_language_gets_the_english_address(lang):
+    """Including codes the program has no screen for: there is no Japanese or Chinese tools page."""
+    assert uc.feedback_url(UPDATE_SLUG, APP_VERSION, lang) == EN
+
+
+@pytest.mark.parametrize("lang", [None, "", "  ", "\t"])
+def test_no_language_follows_the_default_screen_language(lang):
+    """This tool opens in English when the language is unknown, so no language means /en."""
+    assert uc.DEFAULT_LANG == i18n.DEFAULT_LANG == "en"
+    assert uc.feedback_url(UPDATE_SLUG, APP_VERSION, lang) == EN
+    assert uc.feedback_url(UPDATE_SLUG, APP_VERSION, lang) == uc.feedback_url(UPDATE_SLUG, APP_VERSION,
+                                                                               i18n.DEFAULT_LANG)
+
+
+@pytest.mark.parametrize("lang", ["ko", "ko-KR", "ko_KR", "en", "ja", "zh", "zh-CN", "zh_CN", "zh-TW", "fr", "de",
+                                  "EN", None, "", 5])
+def test_every_address_is_a_tools_page_feedback_box(lang):
+    url = uc.feedback_url(UPDATE_SLUG, APP_VERSION, lang)
+    assert url.startswith("https://chaekgalpi.co.kr/") and url.endswith("#feedback")
+    assert "utm_source=app" in url and "utm_medium=feedback" in url
+    assert urllib.parse.urlsplit(url).path == ("/tools/scanpdfcleanup" if uc.korean_page(lang)
+                                               else "/en/tools/scanpdfcleanup")
+
+
+UPD = uc.UpdateInfo("9.9.9", APP_VERSION, "https://chaekgalpi.co.kr/tools/scanpdfcleanup?utm_medium=update",
+                    "https://chaekgalpi.co.kr/en/tools/scanpdfcleanup?utm_medium=update")
+
+
+@pytest.mark.parametrize("lang,english", [("ko", False), ("ko-KR", False), ("ko_KR", False), ("KO", False),
+                                          ("en", True), ("ja", True), ("zh", True), ("zh-CN", True),
+                                          ("zh_CN", True), ("zh-TW", True), ("fr", True), ("de", True),
+                                          ("EN", True), (None, True), ("", True)])
+def test_the_update_notice_picks_its_page_by_the_same_rule(lang, english):
+    assert uc.link_for(UPD, lang) == (UPD.url_en if english else UPD.url)
+    feedback_is_english = "/en/" in uc.feedback_url(UPDATE_SLUG, APP_VERSION, lang)
+    assert feedback_is_english == english
 
 
 @pytest.mark.parametrize("lang,expected", [("EN", EN), ("En", EN), ("zh-cn", EN), ("ZH-CN", EN), ("JA", EN),
@@ -397,3 +438,185 @@ def test_cli_has_no_version_option_as_before():
     """There never was a --version; argparse still refuses it the usual way."""
     p = run_cli("--version", "--lang", "en")
     assert p.returncode == 2 and "--version" in p.stderr
+
+
+# ------------------------------------------------------------------ g. keyboard (follow-up 10-27)
+def test_tab_moves_focus_onto_the_link(app):
+    before = app.lnk_feedback.tk_focusPrev()
+    assert before is not None and before is not app.lnk_feedback
+    before.focus_set()
+    app.root.update()
+    before.event_generate("<Tab>")
+    app.root.update()
+    assert app.root.focus_lastfor() is app.lnk_feedback
+    app.lnk_feedback.event_generate("<Tab>")  # and on past it, to the update switch
+    app.root.update()
+    assert app.root.focus_lastfor() is app.chk_update
+
+
+def test_the_focus_is_visible_on_the_link(app):
+    assert str(app.lnk_feedback.cget("relief")) == "flat"
+    app.lnk_feedback.event_generate("<FocusIn>")
+    app.root.update()
+    assert str(app.lnk_feedback.cget("relief")) == "solid"
+    assert int(str(app.lnk_feedback.cget("borderwidth"))) >= 1
+    app.lnk_feedback.event_generate("<FocusOut>")
+    app.root.update()
+    assert str(app.lnk_feedback.cget("relief")) == "flat"
+
+
+@pytest.mark.parametrize("key", ["<Return>", "<space>"])
+def test_each_key_opens_the_page_exactly_once(app, monkeypatch, key):
+    browser = Browser()
+    monkeypatch.setattr(webbrowser, "open", browser)
+    app.lnk_feedback.focus_set()
+    app.root.update()
+    app.lnk_feedback.event_generate(key)
+    app.root.update()
+    assert browser.urls == [KO]
+
+
+# ------------------------------------------------------------------ h. the tooltip
+TIPS = {"ko": "안 되는 것·불편한 것·바라는 기능을 알려 주세요(브라우저가 열립니다)",
+        "en": "Tell us what's broken or missing (opens your browser)",
+        "ja": "不具合・ご要望をお知らせください（ブラウザが開きます）",
+        "zh-CN": "告诉我们问题或建议（将打开浏览器）"}
+
+
+def hover(app, wait=True):
+    app.lnk_feedback.event_generate("<Enter>")
+    app.root.update()
+    if wait:
+        import time
+        end = time.monotonic() + 3
+        while app.tip_feedback.tip is None and time.monotonic() < end:
+            app.root.update()
+            time.sleep(0.02)
+    return app.tip_feedback
+
+
+def leave(app):
+    app.lnk_feedback.event_generate("<Leave>")
+    app.root.update()
+
+
+@pytest.fixture
+def tip_app(app):
+    yield app
+    app.tip_feedback.hide()
+    app.root.update()
+
+
+@pytest.mark.parametrize("code", LANGS)
+def test_the_tooltip_words_are_in_every_language_file(code):
+    assert lang_file(code)["tip_feedback"] == TIPS[code]
+
+
+def test_the_four_tooltips_differ_and_are_not_empty():
+    texts = [lang_file(code)["tip_feedback"] for code in LANGS]
+    assert all(t.strip() for t in texts) and len(set(texts)) == 4
+
+
+def test_hovering_shows_the_tooltip_and_leaving_hides_it(tip_app):
+    app = tip_app
+    assert app.tip_feedback.tip is None
+    tip = hover(app)
+    assert tip.tip is not None and tip.tip.winfo_viewable()
+    assert tip.label.cget("text") == TIPS["ko"]
+    leave(app)
+    assert tip.tip is None
+
+
+def test_a_quick_pass_shows_nothing(tip_app):
+    app = tip_app
+    hover(app, wait=False)
+    leave(app)
+    import time
+    end = time.monotonic() + 0.7
+    while time.monotonic() < end:
+        app.root.update()
+        time.sleep(0.02)
+    assert app.tip_feedback.tip is None
+
+
+def test_pressing_the_link_hides_the_tooltip(tip_app, monkeypatch):
+    app = tip_app
+    monkeypatch.setattr(webbrowser, "open", Browser())
+    hover(app)
+    app.lnk_feedback.event_generate("<Return>")
+    app.root.update()
+    assert app.tip_feedback.tip is None
+
+
+def test_switching_language_while_the_tooltip_shows_changes_its_words(tip_app):
+    app = tip_app
+    hover(app)
+    seen = []
+    for code in ("en", "ja", "zh-CN", "ko"):
+        switch_lang(app, code)
+        assert app.tip_feedback.tip is not None
+        seen.append(app.tip_feedback.label.cget("text"))
+    assert seen == [TIPS["en"], TIPS["ja"], TIPS["zh-CN"], TIPS["ko"]]
+
+
+@pytest.mark.parametrize("code", LANGS)
+@pytest.mark.parametrize("where", ["right", "left"])
+def test_at_the_smallest_window_the_tooltip_stays_on_screen(tip_app, code, where):
+    """The window at its minimum size, pushed against the screen's right or left edge."""
+    app = tip_app
+    root = app.root
+    old = root.geometry()
+    min_w, min_h = root.minsize()
+    sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
+    x = sw - min_w - 16 if where == "right" else 0
+    try:
+        switch_lang(app, code)
+        root.geometry(f"{min_w}x{min_h}+{x}+0")
+        root.update()
+        tip = hover(app).tip
+        tip.update_idletasks()
+        tx, ty, tw, th = tip.winfo_rootx(), tip.winfo_rooty(), tip.winfo_width(), tip.winfo_height()
+        assert tw > 1 and th > 1
+        assert 0 <= tx and tx + tw <= sw and 0 <= ty and ty + th <= sh, (tx, ty, tw, th, sw, sh)
+        wx, wy = root.winfo_rootx(), root.winfo_rooty()
+        assert wx <= tx and tx + tw <= wx + root.winfo_width()  # inside the window, too
+        assert wy <= ty and ty + th <= wy + root.winfo_height()
+    finally:
+        app.tip_feedback.hide()
+        root.geometry(old)
+        root.update()
+
+
+# ------------------------------------------------------------------ i. the READMEs
+FEEDBACK_LINK = re.compile(r"https://chaekgalpi\.co\.kr/\S*feedback\S*")
+
+
+def readme_links(name):
+    with open(os.path.join(ROOT, name), encoding="utf-8") as f:
+        return FEEDBACK_LINK.findall(f.read())
+
+
+@pytest.mark.parametrize("name", ["README.ja.md", "README.zh-CN.md", "README.en.md"])
+def test_readmes_not_in_korean_point_at_the_english_page(name):
+    links = readme_links(name)
+    assert links == ["https://chaekgalpi.co.kr/en/tools/scanpdfcleanup#feedback"]
+
+
+def test_the_korean_readme_points_at_the_korean_page():
+    assert readme_links("README.md") == ["https://chaekgalpi.co.kr/tools/scanpdfcleanup#feedback"]
+
+
+# ------------------------------------------------------------------ j. nothing went out
+def test_hover_keys_and_language_switches_send_nothing(tip_app, monkeypatch, no_network):
+    app = tip_app
+    browser = Browser()
+    monkeypatch.setattr(webbrowser, "open", browser)
+    for code in LANGS:
+        switch_lang(app, code)
+        hover(app)
+        leave(app)
+        for key in ("<Return>", "<space>"):
+            app.lnk_feedback.event_generate(key)
+        app.root.update()
+    assert no_network == []
+    assert len(browser.urls) == 8 and all(u.startswith("https://chaekgalpi.co.kr/") for u in browser.urls)

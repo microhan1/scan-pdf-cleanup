@@ -19,6 +19,7 @@
   "btn_update": "更新",
   "btn_later": "以后",
   "btn_feedback": "发送反馈",
+  "tip_feedback": "告诉我们问题或建议（将打开浏览器）",
   "msg_feedback_failed": "无法打开浏览器。请把下面的地址粘贴到浏览器地址栏。\n（在此窗口按 Ctrl+C 可复制，日志中也已记下）\n\n{url}",
   "log_feedback_url": "反馈地址：{url}",
   "lbl_language": "语言",

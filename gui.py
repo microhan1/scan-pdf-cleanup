@@ -31,6 +31,66 @@ PREVIEW_W, PREVIEW_H = 330, 440
 NOTICE_BG = "#fff7e6"  # the one-line "new version" strip
 NOTICE_BORDER = "#e0b050"
 LINK_FG = "#1a5fb4"  # the "send feedback" link
+TIP_BG = "#ffffe1"  # tooltip
+TIP_DELAY_MS = 400
+TIP_WRAP = 300  # well under the narrowest window, so a tip always fits beside the link
+
+
+class Tooltip:
+    """A small note under a widget while the mouse is over it. tkinter only. The
+    text is looked up each time it shows (and by refresh()), so it follows the
+    screen language. Kept inside the program window, which is on screen."""
+
+    def __init__(self, widget: tk.Misc, key: str) -> None:
+        self.widget, self.key = widget, key
+        self.tip: tk.Toplevel | None = None
+        self.label: tk.Label | None = None
+        self._job: str | None = None
+        widget.bind("<Enter>", self._schedule, add="+")
+        widget.bind("<Leave>", self.hide, add="+")
+        widget.bind("<ButtonPress>", self.hide, add="+")
+
+    def _schedule(self, _event=None) -> None:
+        self._cancel()
+        self._job = self.widget.after(TIP_DELAY_MS, self.show)
+
+    def _cancel(self) -> None:
+        if self._job is not None:
+            self.widget.after_cancel(self._job)
+            self._job = None
+
+    def show(self) -> None:
+        self._job = None
+        if self.tip is None:
+            self.tip = tk.Toplevel(self.widget)
+            self.tip.wm_overrideredirect(True)
+            self.tip.wm_attributes("-topmost", True)
+            self.label = tk.Label(self.tip, bg=TIP_BG, relief="solid", borderwidth=1, justify="left",
+                                  wraplength=TIP_WRAP, padx=6, pady=3)
+            self.label.pack()
+        self.refresh()
+
+    def refresh(self) -> None:
+        """Re-read the text and place the tip again (after a language switch)."""
+        if self.tip is None or self.label is None:
+            return
+        self.label.configure(text=t(self.key))
+        self.tip.update_idletasks()
+        w, h = self.tip.winfo_reqwidth(), self.tip.winfo_reqheight()
+        top = self.widget.winfo_toplevel()
+        left, right = top.winfo_rootx(), top.winfo_rootx() + top.winfo_width()
+        bottom = top.winfo_rooty() + top.winfo_height()
+        x = max(left, min(self.widget.winfo_rootx(), right - w))
+        y = self.widget.winfo_rooty() + self.widget.winfo_height() + 4
+        if y + h > bottom:
+            y = max(top.winfo_rooty(), self.widget.winfo_rooty() - h - 4)
+        self.tip.wm_geometry(f"+{x}+{y}")
+
+    def hide(self, _event=None) -> None:
+        self._cancel()
+        if self.tip is not None:
+            self.tip.destroy()
+            self.tip = self.label = None
 
 
 def _saved_options(settings: dict) -> Options:
@@ -113,11 +173,16 @@ class App:
         self._reg(ttk.Label(head, font=("", 15, "bold")), "app_title").grid(row=0, column=0, sticky="w")
         # a small link, not a form: it opens the tools page's feedback box in the browser
         self.lnk_feedback = self._reg(
-            ttk.Label(head, foreground=LINK_FG, cursor="hand2", font=("", 9, "underline"), takefocus=True),
+            ttk.Label(head, foreground=LINK_FG, cursor="hand2", font=("", 9, "underline"), takefocus=True,
+                      borderwidth=1, relief="flat", padding=(2, 0)),
             "btn_feedback")
         self.lnk_feedback.grid(row=0, column=1, padx=(0, 16))
         for seq in ("<Button-1>", "<Return>", "<space>"):
             self.lnk_feedback.bind(seq, lambda e: self._open_feedback())
+        # a label draws no focus ring of its own: a thin box shows where Tab landed
+        self.lnk_feedback.bind("<FocusIn>", lambda e: self.lnk_feedback.configure(relief="solid"))
+        self.lnk_feedback.bind("<FocusOut>", lambda e: self.lnk_feedback.configure(relief="flat"))
+        self.tip_feedback = Tooltip(self.lnk_feedback, "tip_feedback")
         self.chk_update = self._reg(
             ttk.Checkbutton(head, variable=self.var_update_check, command=self._on_update_toggle),
             "opt_update_check")
@@ -257,6 +322,7 @@ class App:
                 widget.configure(**{attr: t(key)})
             except tk.TclError:
                 pass
+        self.tip_feedback.refresh()
         if self._preview_images is None:
             self.lbl_preview_msg.configure(text=t("preview_empty"))
         self._update_est_label()
@@ -351,6 +417,7 @@ class App:
         """Open the tools page's feedback box in the browser; nothing is sent from here.
         The language is read on each press, so switching it changes the next page.
         When no browser opens, the address is shown where it can be copied."""
+        self.tip_feedback.hide()  # the browser comes up over it otherwise
         url = update_check.feedback_url(UPDATE_SLUG, APP_VERSION, i18n.current_lang())
         try:
             opened = webbrowser.open(url)

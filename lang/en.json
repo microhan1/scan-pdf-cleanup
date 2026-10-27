@@ -19,6 +19,7 @@
   "btn_update": "Update",
   "btn_later": "Later",
   "btn_feedback": "Send feedback",
+  "tip_feedback": "Tell us what's broken or missing (opens your browser)",
   "msg_feedback_failed": "Could not open your browser. Please paste this address into your browser's address bar.\n(Press Ctrl+C in this box to copy it; it is also in the log.)\n\n{url}",
   "log_feedback_url": "Feedback address: {url}",
   "lbl_language": "Language",

@@ -32,16 +32,25 @@ class UpdateInfo:
     url_en: str = ""  # the English tools page, when the server offers one
 
 
-def link_for(info: UpdateInfo, lang: str) -> str:
+DEFAULT_LANG = "en"  # i18n.DEFAULT_LANG: the screen language when none is known
+
+
+def korean_page(lang: str | None) -> bool:
+    """The one rule for every page this program opens: a Korean screen (any code
+    starting with "ko") gets the Korean page, every other language the English one
+    (there is no Japanese or Chinese tools page). No language means this tool's
+    default screen language."""
+    code = str(lang if lang is not None else "").strip() or DEFAULT_LANG
+    return code.lower().startswith("ko")
+
+
+def link_for(info: UpdateInfo, lang: str | None) -> str:
     """The page the notice opens: the English one for a screen that is not Korean,
     whenever the server gave one on the tools site. Decided when the button is
     pressed, so switching language after the notice appeared still follows."""
-    if lang != "ko" and info.url_en.startswith(SITE):
+    if not korean_page(lang) and info.url_en.startswith(SITE):
         return info.url_en
     return info.url
-
-
-FEEDBACK_LANGS_EN = ("en", "ja", "zh-cn")  # no Japanese or Chinese tools page: those go to the English one
 
 
 def feedback_url(slug: str, version: str | None, lang: str | None) -> str:
@@ -49,7 +58,7 @@ def feedback_url(slug: str, version: str | None, lang: str | None) -> str:
     nothing is sent from the program. Built from constants alone, never from settings
     or a server answer. `utm_source=app` marks it as coming from the Windows program,
     `v` lets the page show which version it is about, `#feedback` scrolls to the box."""
-    prefix = "en/" if str(lang or "").strip().lower() in FEEDBACK_LANGS_EN else ""
+    prefix = "" if korean_page(lang) else "en/"
     query = "utm_source=app&utm_medium=feedback"
     version = str(version or "").strip()
     if version:
