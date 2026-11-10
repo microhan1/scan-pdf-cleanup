@@ -10,8 +10,6 @@ import tkinter as tk
 import webbrowser
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
-from PIL import Image, ImageTk
-
 import cleanup
 import i18n
 import prefs as prefs_mod
@@ -34,6 +32,26 @@ LINK_FG = "#1a5fb4"  # the "send feedback" link
 TIP_BG = "#ffffe1"  # tooltip
 TIP_DELAY_MS = 400
 TIP_WRAP = 300  # well under the narrowest window, so a tip always fits beside the link
+
+
+def _pil():
+    """PIL for the preview. Imported late, with the other heavy modules (see
+    cleanup.load_heavy), so the window does not wait for it."""
+    cleanup.load_heavy()
+    from PIL import Image, ImageTk
+
+    return Image, ImageTk
+
+
+def close_splash() -> None:
+    """Take down the picture the exe shows while it starts. Run from Python
+    there is no pyi_splash and nothing happens."""
+    try:
+        import pyi_splash
+
+        pyi_splash.close()
+    except Exception:
+        pass
 
 
 class Tooltip:
@@ -576,6 +594,7 @@ class App:
         if not self._preview_images:
             return
         self._photos.clear()
+        Image, ImageTk = _pil()
         for canvas, img in zip((self.cv_orig, self.cv_res), self._preview_images):
             cw, ch = max(canvas.winfo_width(), 50), max(canvas.winfo_height(), 50)
             scale = min(cw / img.width, ch / img.height, 1.0)
@@ -714,4 +733,11 @@ class App:
 
 
 def launch(initial_files: list[str] | None = None) -> None:
-    App(initial_files).mainloop()
+    try:
+        app = App(initial_files)
+        app.root.update()  # the window is fully drawn before the start picture goes
+    finally:
+        close_splash()  # also when the window failed, so the error is not hidden behind it
+    # numpy, pymupdf and PIL load behind the window; a file that arrives first waits in cleanup.load_heavy
+    threading.Thread(target=cleanup.preload_heavy, daemon=True).start()
+    app.mainloop()

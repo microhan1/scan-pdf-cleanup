@@ -16,11 +16,54 @@ import time
 from dataclasses import dataclass, field
 from typing import Callable, Optional
 
-import numpy as np
-import pymupdf
-from PIL import Image, ImageFilter
-
 log = logging.getLogger("scan_pdf_cleanup")
+
+
+# numpy, pymupdf and PIL take about a second to import (longer from a onefile
+# exe), so they are loaded after the window is up (gui.launch) instead of
+# before it. Until then these names are stand-ins: the first attribute read on
+# any of them loads the real modules and swaps them in, so code below uses
+# ``np.``, ``pymupdf.`` and ``Image.`` exactly as before.
+class _Deferred:
+    def __init__(self, name: str) -> None:
+        self._name = name
+
+    def __getattr__(self, attr: str):
+        load_heavy()
+        return getattr(globals()[self._name], attr)
+
+
+np = _Deferred("np")
+pymupdf = _Deferred("pymupdf")
+Image = _Deferred("Image")
+ImageFilter = _Deferred("ImageFilter")
+_heavy_lock = threading.Lock()
+_heavy_loaded = False
+
+
+def load_heavy() -> None:
+    """Import numpy, pymupdf and PIL and bind the module names above to the
+    real modules. Safe to call from any thread and any number of times: a
+    caller that arrives while another thread is importing waits for it."""
+    global np, pymupdf, Image, ImageFilter, _heavy_loaded
+    if _heavy_loaded:
+        return
+    with _heavy_lock:
+        if not _heavy_loaded:
+            import numpy as np
+            import pymupdf
+            from PIL import Image, ImageFilter
+            _heavy_loaded = True
+
+
+def preload_heavy() -> None:
+    """For a background thread right after the window is shown. A failure is
+    not reported here; the next real use imports again and raises then, where
+    the error can be shown."""
+    try:
+        load_heavy()
+    except Exception:
+        pass
 
 CONTRAST_LEVELS = ("low", "mid", "high")
 MODES = ("color", "gray", "bw")
@@ -127,6 +170,7 @@ class FileResult:
 def open_pdf(path: str, password: Optional[str] = None) -> pymupdf.Document:
     """Open a PDF read-only. Raises PasswordRequired if it is encrypted and
     the password is missing or wrong. Never writes to ``path``."""
+    load_heavy()  # a file dropped right after start waits here for the import
     doc = pymupdf.open(path)
     if doc.needs_pass:
         if not password or not doc.authenticate(password):
@@ -552,16 +596,15 @@ def _rotate(arr: np.ndarray, angle: float, fill) -> np.ndarray:
     return np.asarray(Image.fromarray(arr).rotate(angle, resample=Image.BILINEAR, expand=False, fillcolor=fill))
 
 
+@functools.lru_cache(maxsize=None)
 def _multiply_table() -> np.ndarray:
     """table[b, t] = b darkened by tone t, computed with exactly the float32
     expression it replaces, so a colour page is darkened by one gather
-    instead of two page-size float copies."""
+    instead of two page-size float copies. Built on first use, not at import,
+    so importing this module does not pull in numpy."""
     b = np.arange(256, dtype=np.float32)[:, None]
     t = np.arange(256, dtype=np.float32)[None, :] / 255.0
     return (b * t).astype(np.uint8)
-
-
-_MULTIPLY = _multiply_table()
 
 
 def apply_levels(arr: np.ndarray, white_point: float, black: float, gamma: float) -> np.ndarray:
@@ -698,7 +741,7 @@ def process_image(img: Image.Image, opts: Options, scale: float = 1.0) -> tuple[
         arr = apply_levels(arr, white_point_for(level), black_point_for(probe, thr, opts.contrast, hist), gamma)
         if tone is not None:
             # Colour is kept: the traced ink darkens the page, nothing is erased.
-            arr = _MULTIPLY[arr, tone[..., None]]
+            arr = _multiply_table()[arr, tone[..., None]]
 
     if opts.mode == "bw":
         thr = max(100, min(200, otsu_threshold(arr)))
@@ -745,6 +788,7 @@ def process_pdf(
     A page that fails is copied from the original as-is and reported through
     ``page_failed``. Raises Cancelled (writing nothing) if ``cancel`` is set."""
     opts = opts.validated()
+    load_heavy()
     doc = open_pdf(input_path, password)
     n = len(doc)
     if n == 0:

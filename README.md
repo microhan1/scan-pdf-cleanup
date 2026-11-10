@@ -16,6 +16,13 @@ pip install -r requirements.txt
 python main.py
 ```
 
+- **exe 직접 빌드**: `build.bat`을 실행하거나 아래 명령을 씁니다. `--splash assets/splash.png`는 exe를 켤 때 창이 뜨기 전까지 잠깐 보이는 시작 그림입니다.
+
+```bash
+pip install pyinstaller
+pyinstaller --noconfirm --onefile --windowed --name scan-pdf-cleanup --splash assets/splash.png --add-data "lang;lang" --collect-data tkinterdnd2 main.py
+```
+
 ## 사용법
 
 ![프로그램 창](docs/screenshot.png)

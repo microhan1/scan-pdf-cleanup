@@ -16,6 +16,13 @@ pip install -r requirements.txt
 python main.py
 ```
 
+- **exe を自分でビルドする**: `build.bat` を実行するか、下のコマンドを使います。`--splash assets/splash.png` は exe を起動してからウィンドウが出るまでの間に表示される小さな起動画像です。
+
+```bash
+pip install pyinstaller
+pyinstaller --noconfirm --onefile --windowed --name scan-pdf-cleanup --splash assets/splash.png --add-data "lang;lang" --collect-data tkinterdnd2 main.py
+```
+
 ## 使い方
 
 1. PDFファイルまたはフォルダをウィンドウにドロップします。

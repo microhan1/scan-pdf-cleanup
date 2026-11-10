@@ -16,6 +16,13 @@ pip install -r requirements.txt
 python main.py
 ```
 
+- **Build the exe yourself**: run `build.bat` or the command below. `--splash assets/splash.png` is the small start picture shown while the exe unpacks, before the window appears.
+
+```bash
+pip install pyinstaller
+pyinstaller --noconfirm --onefile --windowed --name scan-pdf-cleanup --splash assets/splash.png --add-data "lang;lang" --collect-data tkinterdnd2 main.py
+```
+
 ## Usage
 
 1. Drop PDF files or a folder onto the window.
