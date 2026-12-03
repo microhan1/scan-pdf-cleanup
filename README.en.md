@@ -4,7 +4,7 @@
 
 Turns yellowed, faint scanned PDFs into white pages with dark text so they read well on a black-and-white e-reader. No server (except the update check, which can be switched off), no install, the original file is never modified.
 
-![Before and after](docs/before_after.png)
+![Before and after](assets/before_after.png)
 
 ## Download
 

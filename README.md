@@ -4,7 +4,7 @@
 
 누렇고 흐린 스캔 PDF를 배경은 희게, 글씨는 진하게 바꿔 이북리더기 흑백 화면에서 읽히게 만듭니다. 서버 없음(새 버전 확인만 예외, 끌 수 있음), 설치 없음, 원본 무수정.
 
-![전후 비교](docs/before_after.png)
+![전후 비교](assets/before_after.png)
 
 ## 다운로드
 
@@ -25,7 +25,7 @@ pyinstaller --noconfirm --onefile --windowed --name scan-pdf-cleanup --splash as
 
 ## 사용법
 
-![프로그램 창](docs/screenshot.png)
+![프로그램 창](assets/screenshot.png)
 
 1. PDF 파일이나 폴더를 창에 끌어다 놓습니다.
 2. 미리보기를 보며 옵션을 조정합니다 (배경 희게 · 글씨 진하게 · 색 모드 · 기울기 보정 · 해상도).
@@ -60,7 +60,7 @@ python main.py input.pdf --contrast mid --mode gray --dpi 200 --deskew
 
 스캔본 한 파일을 세 도구에 차례로 통과시키면 이북리더기에서 또렷하게 읽힙니다. 이 저장소는 가운데 「보정」입니다.
 
-![두쪽 나누기 → 보정 → 여백 자르기](docs/workflow.png)
+![두쪽 나누기 → 보정 → 여백 자르기](assets/workflow.png)
 
 - 책갈피 툴: [여백 자르기 (TrimPDF)](https://github.com/microhan1/TrimPDF) · [두쪽 나누기 (spread-split)](https://github.com/microhan1/spread-split) · [목차 책갈피 넣기 (pdf-toc-add)](https://github.com/microhan1/pdf-toc-add)
 - [책갈피 라이브러리](https://chaekgalpi.co.kr/tools/scanpdfcleanup?utm_source=github&utm_medium=referral&utm_campaign=tool_cta&utm_content=scanpdfcleanup) — 읽은 책과 독서록을 기록하는 웹 서비스. 정리한 책을 다 읽으면 한 줄 남겨 보세요.
