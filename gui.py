@@ -179,6 +179,16 @@ class App:
         self._texts.append((widget, key, attr))
         return widget
 
+    def _link(self, parent: tk.Misc, key: str, command) -> ttk.Label:
+        """A small underlined link that Tab can reach and Enter or Space presses."""
+        link = self._reg(ttk.Label(parent, foreground=LINK_FG, cursor="hand2", font=("", 9, "underline"),
+                                   takefocus=True, borderwidth=1, relief="flat", padding=(2, 0)), key)
+        for seq in ("<Button-1>", "<Return>", "<space>"):
+            link.bind(seq, lambda e: command())
+        link.bind("<FocusIn>", lambda e: link.configure(relief="solid"))
+        link.bind("<FocusOut>", lambda e: link.configure(relief="flat"))
+        return link
+
     def _build(self) -> None:
         root = self.root
         root.columnconfigure(0, weight=1)
@@ -320,6 +330,17 @@ class App:
         self.btn_run = self._reg(ttk.Button(bot, command=self.run), "btn_run")
         self.btn_run.grid(row=1, column=3, padx=(4, 0))
 
+        # ---- one line under the status after a finished job, asking for a word
+        # (gridded only from the third finished job on; no window, no focus taken)
+        self.frm_ask = ttk.Frame(bot)
+        self.lbl_ask = self._reg(ttk.Label(self.frm_ask, foreground="#444"), "ask_question")
+        self.lbl_ask.pack(side="left", padx=(0, 8))
+        self.lnk_ask_go = self._link(self.frm_ask, "ask_go", self._ask_go)
+        self.lnk_ask_go.pack(side="left")
+        ttk.Label(self.frm_ask, text="·", foreground="#888").pack(side="left", padx=4)
+        self.lnk_ask_close = self._link(self.frm_ask, "ask_close", self._ask_close)
+        self.lnk_ask_close.pack(side="left")
+
         # ---- one-line "new version" notice (gridded only when there is one)
         self.frm_update = tk.Frame(root, bg=NOTICE_BG, highlightthickness=1, highlightbackground=NOTICE_BORDER)
         self.frm_update.columnconfigure(0, weight=1)
@@ -445,6 +466,39 @@ class App:
             return
         self.log("log_feedback_url", url=url)  # the log can be selected and copied
         messagebox.showwarning(t("btn_feedback"), t("msg_feedback_failed", url=url), parent=self.root)
+
+    # ------------------------------------------- asking once a job is done
+    def _on_success(self) -> None:
+        """A run saved at least one PDF. Count it and, from the third on, show the line.
+        Only the count is stored, nothing about the files."""
+        prefs_mod.count_success(self.prefs)
+        prefs_mod.save(self.prefs)
+        if prefs_mod.should_ask(self.prefs):
+            self.frm_ask.grid(row=2, column=0, columnspan=4, sticky="w", pady=(4, 0))
+
+    def _hide_ask(self) -> None:
+        if self.frm_ask.winfo_manager():
+            self.frm_ask.grid_remove()
+
+    def _ask_off(self) -> None:
+        self.prefs.ask_off = True
+        prefs_mod.save(self.prefs)
+        self._hide_ask()
+
+    def _ask_go(self) -> None:
+        """Open the tools page's feedback box; nothing is sent from here. The line is
+        not shown again. When no browser opens, the address goes to the log."""
+        url = update_check.feedback_url(UPDATE_SLUG, APP_VERSION, i18n.current_lang(), medium="ask")
+        try:
+            opened = webbrowser.open(url)
+        except Exception:
+            opened = False
+        if not opened:
+            self.log("log_feedback_url", url=url)
+        self._ask_off()
+
+    def _ask_close(self) -> None:
+        self._ask_off()
 
     def _on_lang(self, _event=None) -> None:
         index = self.cmb_lang.current()
@@ -622,6 +676,7 @@ class App:
                                                                 pages=pages, minutes=minutes), parent=self.root):
                     return
         self.cancel_event.clear()
+        self._hide_ask()
         self.outputs = []
         total_pages = sum(self.page_counts[p] for p in self.files)
         self.progress.configure(maximum=max(total_pages, 1), value=0)
@@ -678,6 +733,8 @@ class App:
         self.progress.configure(value=self.progress["maximum"])
         if self.outputs:
             self.btn_open.configure(state="normal")
+        if count > 0:  # a cancelled run returned above; a run where every file failed is not counted
+            self._on_success()
         msg = t("msg_done", count=count)
         if failed:
             msg += "\n" + t("msg_failed_pages", count=failed)

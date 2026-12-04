@@ -1,4 +1,4 @@
-"""「의견 보내기」: the address it builds, the button, what happens when no browser opens.
+"""「의견·제안 보내기」 (until 12-04 「의견 보내기」): the address it builds, the button, what happens when no browser opens.
 The button only opens a page in the browser; nothing is sent from the program. These
 tests never open a real browser and never reach the network: webbrowser.open is faked,
 conftest.py blocks urlopen, and every test here also counts socket calls (must be 0)."""
@@ -320,7 +320,7 @@ def test_no_browser_shows_the_address_and_leaves_everything_as_it_was(app, monke
     app.root.update()
     assert len(app.warnings) == 1
     title, message = app.warnings[0][:2]
-    assert title == "의견 보내기" and KO in message
+    assert title == "의견·제안 보내기" and KO in message
     log = app.txt_log.get("1.0", "end")
     assert KO in log  # also left in the log, where it can be selected and copied
     assert state(app) == before
@@ -349,7 +349,7 @@ def test_the_button_still_works_after_a_failure(app, monkeypatch):
 
 # ------------------------------------------------------------------ e. the words
 NEW_KEYS = ("btn_feedback", "msg_feedback_failed", "log_feedback_url")
-WORDS = {"ko": "의견 보내기", "en": "Send feedback", "ja": "ご意見を送る", "zh-CN": "发送反馈"}
+WORDS = {"ko": "의견·제안 보내기", "en": "Feedback & suggestions", "ja": "ご意見・ご提案を送る", "zh-CN": "发送意见和建议"}
 
 
 def lang_file(code):
@@ -380,7 +380,7 @@ def test_the_failure_notice_reads_in_each_language(code):
 
 
 def test_switching_language_relabels_the_link(app):
-    assert app.lnk_feedback.cget("text") == "의견 보내기"
+    assert app.lnk_feedback.cget("text") == "의견·제안 보내기"
     for code in ("en", "ja", "zh-CN", "ko"):
         switch_lang(app, code)
         assert app.lnk_feedback.cget("text") == WORDS[code]

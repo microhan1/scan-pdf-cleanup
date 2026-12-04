@@ -52,7 +52,7 @@ python main.py input.pdf --contrast mid --mode gray --dpi 200 --deskew
 
 ## 反馈
 
-问题或建议可以通过程序窗口上方的「发送反馈」或 https://chaekgalpi.co.kr/en/tools/scanpdfcleanup#feedback 提交，无需登录。[GitHub Issues](https://github.com/microhan1/scan-pdf-cleanup/issues) 也照常受理。
+问题或建议可以通过程序窗口上方的「发送意见和建议」或 https://chaekgalpi.co.kr/en/tools/scanpdfcleanup#feedback 提交，无需登录。[GitHub Issues](https://github.com/microhan1/scan-pdf-cleanup/issues) 也照常受理。
 
 ## 系列
 

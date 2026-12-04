@@ -52,7 +52,7 @@ When there is one, a single line appears at the bottom of the window. **Update**
 
 ## Feedback
 
-Tell us what's broken or missing with **Send feedback** at the top of the program window, or at https://chaekgalpi.co.kr/en/tools/scanpdfcleanup#feedback — no sign-in needed. [GitHub Issues](https://github.com/microhan1/scan-pdf-cleanup/issues) are still welcome.
+Tell us what's broken or missing with **Feedback & suggestions** at the top of the program window, or at https://chaekgalpi.co.kr/en/tools/scanpdfcleanup#feedback — no sign-in needed. [GitHub Issues](https://github.com/microhan1/scan-pdf-cleanup/issues) are still welcome.
 
 ## Series
 

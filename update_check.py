@@ -53,13 +53,20 @@ def link_for(info: UpdateInfo, lang: str | None) -> str:
     return info.url
 
 
-def feedback_url(slug: str, version: str | None, lang: str | None) -> str:
+FEEDBACK_MEDIUMS = ("feedback", "ask")  # the header link, the line after a finished job
+
+
+def feedback_url(slug: str, version: str | None, lang: str | None, medium: str = "feedback") -> str:
     """The tools page's 'send feedback' box. The button only opens this in the browser;
     nothing is sent from the program. Built from constants alone, never from settings
     or a server answer. `utm_source=app` marks it as coming from the Windows program,
-    `v` lets the page show which version it is about, `#feedback` scrolls to the box."""
+    `utm_medium` tells the header link (feedback) from the line shown after a job
+    (ask) so the site counts them apart, `v` lets the page show which version it is
+    about, `#feedback` scrolls to the box."""
     prefix = "" if korean_page(lang) else "en/"
-    query = "utm_source=app&utm_medium=feedback"
+    if medium not in FEEDBACK_MEDIUMS:
+        medium = "feedback"
+    query = f"utm_source=app&utm_medium={medium}"
     version = str(version or "").strip()
     if version:
         query += "&v=" + urllib.parse.quote(version, safe="")
