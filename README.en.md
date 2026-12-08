@@ -8,7 +8,7 @@ Turns yellowed, faint scanned PDFs into white pages with dark text so they read 
 
 ## Download
 
-- **Executable**: grab `scan-pdf-cleanup.exe` from [Releases](https://github.com/microhan1/scan-pdf-cleanup/releases) and double-click it. Nothing to install.
+- **Executable**: grab `scan-pdf-cleanup.exe` from [Releases](https://github.com/microhan1/scan-pdf-cleanup/releases) and double-click it. Nothing to install. The first start of a downloaded file can take more than 20 seconds before the window appears, so please give it about a minute. Later starts are faster.
 - **Run from source**:
 
 ```bash

@@ -8,7 +8,7 @@
 
 ## 下载
 
-- **可执行文件**：在 [Releases](https://github.com/microhan1/scan-pdf-cleanup/releases) 下载 `scan-pdf-cleanup.exe`，双击即可运行，无需安装。
+- **可执行文件**：在 [Releases](https://github.com/microhan1/scan-pdf-cleanup/releases) 下载 `scan-pdf-cleanup.exe`，双击即可运行，无需安装。首次启动下载的文件时，窗口出现前可能需要 20 秒以上，请等待约一分钟。之后启动会更快。
 - **从源码运行**：
 
 ```bash

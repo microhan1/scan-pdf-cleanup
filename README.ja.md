@@ -8,7 +8,7 @@
 
 ## ダウンロード
 
-- **実行ファイル**: [Releases](https://github.com/microhan1/scan-pdf-cleanup/releases) から `scan-pdf-cleanup.exe` を取得してダブルクリック。インストールは不要です。
+- **実行ファイル**: [Releases](https://github.com/microhan1/scan-pdf-cleanup/releases) から `scan-pdf-cleanup.exe` を取得してダブルクリック。インストールは不要です。ダウンロードしたファイルを初めて起動するときは、ウィンドウが出るまで20秒以上かかることがあります。1分ほどお待ちください。2回目からは速くなります。
 - **ソースから実行**:
 
 ```bash
