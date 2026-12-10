@@ -286,9 +286,11 @@ class App:
         f_dpi.pack(fill="x", pady=(0, 6))
         for i, d in enumerate(cleanup.DPIS):
             ttk.Radiobutton(f_dpi, text=f"{d} dpi", variable=self.var_dpi, value=d,
-                            command=self._schedule_preview).grid(row=0, column=i, padx=(0, 8))
+                            command=self._on_dpi_change).grid(row=0, column=i, padx=(0, 6))
         self.lbl_est = ttk.Label(f_dpi)
-        self.lbl_est.grid(row=1, column=0, columnspan=3, sticky="w", pady=(4, 0))
+        self.lbl_est.grid(row=1, column=0, columnspan=len(cleanup.DPIS), sticky="w", pady=(4, 0))
+        self.lbl_dpi_note = ttk.Label(f_dpi, foreground="#a15c00", wraplength=260, justify="left")
+        self.lbl_dpi_note.grid(row=2, column=0, columnspan=len(cleanup.DPIS), sticky="w")
 
         prev = ttk.Frame(mid)
         prev.grid(row=0, column=1, sticky="nsew")
@@ -517,11 +519,18 @@ class App:
         self.lbl_whiten_val.configure(text=str(self.var_whiten.get()))
         self._schedule_preview()
 
+    def _on_dpi_change(self) -> None:
+        self._update_est_label()
+        self._schedule_preview()
+
     def _update_est_label(self) -> None:
         if self._est_bytes is None or not self.files:
             self.lbl_est.configure(text=t("lbl_est_size_unknown"))
         else:
             self.lbl_est.configure(text=t("lbl_est_size", size=cleanup.human_size(self._est_bytes)))
+        # 600 dpi is several times slower and larger than 300: say so where it is chosen.
+        heavy = int(self.var_dpi.get()) >= 600
+        self.lbl_dpi_note.configure(text=t("lbl_dpi_heavy") if heavy else "")
 
     # ------------------------------------------------------------ files
     def _on_drop(self, event) -> None:

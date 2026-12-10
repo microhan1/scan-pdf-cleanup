@@ -67,7 +67,7 @@ def preload_heavy() -> None:
 
 CONTRAST_LEVELS = ("low", "mid", "high")
 MODES = ("color", "gray", "bw")
-DPIS = (150, 200, 300)
+DPIS = (150, 200, 300, 600)
 WHITEN_AUTO = -1
 
 # contrast level -> (ink alpha, gamma). Alpha slides the black point from the
@@ -115,8 +115,9 @@ JPEG_QUALITY = 85
 MAX_DESKEW_ANGLE = 5.0
 LARGE_PAGE_COUNT = 500
 # A page bigger than this is rendered at a lower dpi so one page cannot
-# exhaust memory. 30 Mpx covers A3 at 300 dpi.
-MAX_PIXELS = 30_000_000
+# exhaust memory. 40 Mpx covers A4 at 600 dpi (34.8 Mpx) and A3 at 300 dpi; an
+# A3 page at 600 dpi (69.6 Mpx) is rendered at about 455 dpi instead.
+MAX_PIXELS = 40_000_000
 # Row bands are sized by pixel budget: an ordinary page is one band (fast),
 # only an outsized one is split (bounded memory).
 _BLOCK_PIXELS = 8_000_000

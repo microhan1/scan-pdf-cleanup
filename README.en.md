@@ -26,7 +26,7 @@ pyinstaller --noconfirm --onefile --windowed --name scan-pdf-cleanup --splash as
 ## Usage
 
 1. Drop PDF files or a folder onto the window.
-2. Adjust the options while watching the preview (whiten background · darken text · color mode · deskew · resolution).
+2. Adjust the options while watching the preview (whiten background · darken text · color mode · deskew · resolution 150/200/300/600 dpi). 600 dpi keeps thin handwritten strokes better, but takes several times the time and memory of 300 dpi.
 3. Press **Run**. `<name>_clean.pdf` is written next to the original.
 
 There is a command line too.
